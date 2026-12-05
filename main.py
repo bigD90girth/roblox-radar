@@ -136,8 +136,11 @@ def breakout_prob(feats, visits):
     return 0.5 * p_ridge + 0.5 * p_log
 
 
-def _day_drift(games, day):
-    return sum(g["daily_visits"][day] for g in games)
+def _drift(games):
+    """Last-day total over first-day total (series may be shorter than 14)."""
+    first = sum(g["daily_visits"][0] if g["daily_visits"] else 0 for g in games)
+    last = sum(g["daily_visits"][-1] if g["daily_visits"] else 0 for g in games)
+    return last / max(1, first)
 
 
 def rank(snapshot):
@@ -147,8 +150,8 @@ def rank(snapshot):
     # Week gate: when established games and the whole platform are both
     # contracting, no-breakout weeks dominate — output nothing.
     established = [g for g in games if g["visits"] >= 25000]
-    est_drift = _day_drift(established, 13) / max(1, _day_drift(established, 0))
-    tot_drift = _day_drift(games, 13) / max(1, _day_drift(games, 0))
+    est_drift = _drift(established)
+    tot_drift = _drift(games)
     if est_drift < GATE_EST and tot_drift < GATE_TOT:
         return []
 
